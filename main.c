@@ -11,15 +11,36 @@ void drawDebugUI(Player* p, Map* map, Simulation* sim, FrameContext* fc) {
     int stepY = 25;
     Color textColor = RAYWHITE;
 
-    DrawText(TextFormat("Map Pos: [%d, %d]", (int)fc->mapPoint.x, (int)fc->mapPoint.y), 10, startY, 20, textColor);
+    Particle* pointedParticle = fc->pointedParticle;
+    int8_t hasPointed = pointedParticle != NULL;
 
-    const char* typeName = (p->selectedParticle == SAND) ? "SAND" :
-        (p->selectedParticle == WALL) ? "WALL" : "WATER";
+    DrawText(TextFormat("Selected: [%d, %d]", (int)fc->mapPoint.x, (int)fc->mapPoint.y), 10, startY, 20, textColor);
+
+    if (hasPointed) {
+        const char* pName = getParticleNameFromType(pointedParticle->type);
+
+        DrawText(TextFormat("Type: %s", pName), 10, startY + stepY * 5, 20, YELLOW);
+
+        DrawText(TextFormat("Temp: %u K (%d C)",
+            pointedParticle->tempretature,
+            (int)pointedParticle->tempretature - 273),
+            10, startY + stepY * 6, 20, ORANGE);
+
+        const char* sleepStatus = pointedParticle->isSleeping ? "ASLEEP" : "AWAKE";
+        DrawText(TextFormat("State: %s", sleepStatus), 10, startY + stepY * 7, 20, LIGHTGRAY);
+    }
+    else {
+        DrawText("Type: OUT OF BOUNDS", 10, startY + stepY * 5, 20, RED);
+    }
+
+    const char* typeName = getParticleNameFromType(p->selectedParticle);
 
     const char* mode = p->canReplaceParticles ? "REPLACE" : "NORMAL";
+    const char* brushModeName = (p->brushMode == BRUSH_PARTICLE) ? "PARTICLE" :
+        (p->brushMode == BRUSH_HEAT) ? "HEAT (+)" : "COLD (-)";
 
-    DrawText(TextFormat("Tool: %s (Size: %d) Mode: %s (R)",
-        typeName, p->brushSize, mode),
+    DrawText(TextFormat("Tool: %s (Size: %d) Write Mode: %s (R) / Brush Mode: %s (C)",
+        typeName, p->brushSize, mode, brushModeName),
         10, startY + stepY, 20, textColor);
 
     const char* status = sim->isPaused ? "PAUSED (Space)" : "RUNNING (Space)";
@@ -30,14 +51,14 @@ void drawDebugUI(Player* p, Map* map, Simulation* sim, FrameContext* fc) {
 
     DrawText(TextFormat("Sim Speed: %d (Q/E)", sim->simulationSpeed), 10, startY + stepY * 4, 20, textColor);
 
-    DrawFPS(10, startY + stepY * 5 + 10);
+    DrawFPS(fc->screenSize.x - 100, 10);
 }
 
 int main() {
     SetConfigFlags(FLAG_VSYNC_HINT);
     InitWindow(1280, 720, "Sand Game");
 
-    Map map = createMap(640, 480);
+    Map map = createMap(426, 240);
     Player player = createPlayer(map.width, map.height);
     Simulation sim = createSimulation();
     uint32_t currentFrame = 0;
@@ -45,14 +66,18 @@ int main() {
     while (!WindowShouldClose()) {
         currentFrame++;
         Vector2 mouseWorldPos = GetScreenToWorld2D(GetMousePosition(), player.camera);
+        Vector2 point = getPointInMap(mouseWorldPos.x, mouseWorldPos.y, &map);
+        Particle* pointedParticle = getPixel(&map, point.x, point.y);
 
         FrameContext fc = (FrameContext){
             .currentFrame = currentFrame,
             .deltaTime = 0,
-            .mapPoint = getPointInMap(mouseWorldPos.x, mouseWorldPos.y, &map),
+            .mapPoint = point,
             .screenMouse = GetMousePosition(),
             .worldMouse = GetScreenToWorld2D(GetMousePosition(), player.camera),
+            .pointedParticle = pointedParticle,
             .wheel = GetMouseWheelMove(),
+            .screenSize = (Vector2) { GetScreenWidth(), GetScreenHeight() }
         };
 
         handlePlayerInput(&player, &sim, &map, &fc);

@@ -1,21 +1,26 @@
 #include "raylib.h"
 #include <stdint.h>
 
-#define EMPTY_COLOR (Color) { 50, 50, 50, 255 }
-
 typedef enum ParticleType {
     EMPTY = 0,
     SAND,
     WATER,
     WALL,
+    ICE,
+    STEAM,
 } ParticleType;
 
 typedef struct Particle {
-    Color color;
     ParticleType type;
-    int8_t isSleeping;
+    Color color;
+    uint16_t tempretature;
+    uint8_t glowIntensity;
     uint32_t lastUpdateFrame;
+    int8_t isSleeping;
 } Particle;
 
+const char* getParticleNameFromType(ParticleType type);
+int16_t getTemperatureFromType(ParticleType type);
 Color getColorFromType(ParticleType type);
+
 Particle createParticleFromType(ParticleType type);

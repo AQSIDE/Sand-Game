@@ -38,6 +38,7 @@ Player createPlayer(int mapW, int mapH) {
         .selectedParticle = SAND,
             .brushSize = 5,
             .camera = camera,
+            .brushMode = BRUSH_PARTICLE,
     };
 }
 
@@ -45,6 +46,8 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
     if (IsKeyPressed(KEY_ONE)) player->selectedParticle = WALL;
     if (IsKeyPressed(KEY_TWO)) player->selectedParticle = SAND;
     if (IsKeyPressed(KEY_THREE)) player->selectedParticle = WATER;
+    if (IsKeyPressed(KEY_FOUR)) player->selectedParticle = ICE;
+    if (IsKeyPressed(KEY_FIVE)) player->selectedParticle = STEAM;
 
     if (IsKeyPressed(KEY_SPACE)) {
         sim->isPaused = !sim->isPaused;
@@ -52,6 +55,10 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
 
     if (IsKeyPressed(KEY_R)) {
         player->canReplaceParticles = !player->canReplaceParticles;
+    }
+
+    if (IsKeyPressed(KEY_C)) {
+        player->brushMode = (player->brushMode + 1) % 3;
     }
 
     if (fc->currentFrame % 8 == 0) {
@@ -80,15 +87,39 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
                     if (px < 0 || px >= map->width) continue;
 
                     if (x * x + y * y <= player->brushSize * player->brushSize) {
+                        switch (player->brushMode)
+                        {
+                        case BRUSH_PARTICLE:
+                            if (!player->canReplaceParticles) {
+                                Particle* existing = getPixel(map, px, py);
+                                if (existing == NULL || existing->type != EMPTY)
+                                    continue;
+                            }
 
-                        if (!player->canReplaceParticles) {
-                            Particle* existing = getPixel(map, px, py);
-                            if (existing == NULL || existing->type != EMPTY)
-                                continue;
+                            Particle par = createParticleFromType(player->selectedParticle);
+                            setPixel(map, px, py, par);
+                            break;
+
+                        case BRUSH_HEAT: {
+                            Particle* target = getPixel(map, px, py);
+                            if (target != NULL) {
+                                uint32_t newTemp = target->tempretature + 2;
+                                if (newTemp > 5000) newTemp = 5000;
+                                setTemperature(map, px, py, (uint16_t)newTemp);
+                            }
+                            break;
                         }
 
-                        Particle par = createParticleFromType(player->selectedParticle);
-                        setPixel(map, px, py, par);
+                        case BRUSH_COLD: {
+                            Particle* target = getPixel(map, px, py);
+                            if (target != NULL) {
+                                int32_t newTemp = target->tempretature - 2;
+                                if (newTemp < 0) newTemp = 0;
+                                setTemperature(map, px, py, (uint16_t)newTemp);
+                            }
+                            break;
+                        }
+                        }
                     }
                 }
             }
@@ -114,5 +145,9 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
 }
 
 void drawPlayerUI(Player* player, FrameContext* fc) {
-    DrawRing(fc->worldMouse, player->brushSize - 1.0f, player->brushSize, 0, 360, 36, WHITE);
+    float worldThickness = 1.0f / player->camera.zoom;
+    float innerRadius = player->brushSize - worldThickness;
+
+    // Рисуем кольцо
+    DrawRing(fc->worldMouse, innerRadius, player->brushSize, 0, 360, 36, WHITE);
 }

@@ -2,7 +2,14 @@
 #include "context.h"
 #include "simulation.h"
 
+typedef enum BrushMode {
+    BRUSH_PARTICLE,
+    BRUSH_HEAT,
+    BRUSH_COLD
+} BrushMode;
+
 typedef struct Player {
+    BrushMode brushMode;
     ParticleType selectedParticle;
     Camera2D camera;
     uint16_t brushSize;
