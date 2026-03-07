@@ -1,4 +1,5 @@
 #include "player.h"
+#include "raymath.h"
 
 void handleMouseWheel(Player* p, FrameContext* fc) {
     float scroll = fc->wheel;
@@ -7,11 +8,12 @@ void handleMouseWheel(Player* p, FrameContext* fc) {
     int ctrl = IsKeyDown(KEY_LEFT_CONTROL) || IsKeyDown(KEY_RIGHT_CONTROL);
 
     if (ctrl) {
+        p->targetZoom += scroll * 0.2f;
+        if (p->targetZoom < 0.1f) p->targetZoom = 0.1f;
+        if (p->targetZoom > 10.0f) p->targetZoom = 10.0f;
+
         p->camera.offset = fc->screenMouse;
         p->camera.target = fc->worldMouse;
-
-        p->camera.zoom += scroll * 0.1f;
-        if (p->camera.zoom < 0.1f) p->camera.zoom = 0.1f;
     }
 
     if (ctrl) return;
@@ -39,15 +41,20 @@ Player createPlayer(int mapW, int mapH) {
             .brushSize = 5,
             .camera = camera,
             .brushMode = BRUSH_PARTICLE,
+            .targetZoom = 1
     };
 }
 
 void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* fc) {
+    player->camera.zoom = Lerp(player->camera.zoom, player->targetZoom, 0.1f);
+
     if (IsKeyPressed(KEY_ONE)) player->selectedParticle = WALL;
     if (IsKeyPressed(KEY_TWO)) player->selectedParticle = SAND;
     if (IsKeyPressed(KEY_THREE)) player->selectedParticle = WATER;
     if (IsKeyPressed(KEY_FOUR)) player->selectedParticle = ICE;
     if (IsKeyPressed(KEY_FIVE)) player->selectedParticle = STEAM;
+    if (IsKeyPressed(KEY_SIX)) player->selectedParticle = FIRE;
+    if (IsKeyPressed(KEY_SEVEN)) player->selectedParticle = WOOD;
 
     if (IsKeyPressed(KEY_SPACE)) {
         sim->isPaused = !sim->isPaused;
@@ -61,15 +68,39 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
         player->brushMode = (player->brushMode + 1) % 3;
     }
 
-    if (fc->currentFrame % 8 == 0) {
-        if (IsKeyDown(KEY_Q)) {
-            sim->simulationSpeed++;
-            if (sim->simulationSpeed > 30) sim->simulationSpeed = 30;
+    if (IsKeyPressed(KEY_F11)) {
+        fc->window->isFullScreen = !fc->window->isFullScreen;
+
+        int scW = GetMonitorWidth(fc->window->monitor);
+        int scH = GetMonitorHeight(fc->window->monitor);
+
+        if (fc->window->isFullScreen) {
+            SetWindowSize(scW, scH);
+
+            ToggleFullscreen();
         }
-        if (IsKeyDown(KEY_E)) {
-            sim->simulationSpeed--;
-            if (sim->simulationSpeed < 1) sim->simulationSpeed = 1;
+        else {
+            ToggleFullscreen();
+
+            fc->window->width = 1280;
+            fc->window->height = 960;
+
+            SetWindowSize(fc->window->width, fc->window->height);
+
+            SetWindowPosition(
+                (scW - fc->window->width) / 2,
+                (scH - fc->window->height) / 2
+            );
         }
+    }
+
+    if (IsKeyDown(KEY_Q)) {
+        sim->simulationSpeed -= 1.0f * fc->deltaTime;
+        if (sim->simulationSpeed < 0.1f) sim->simulationSpeed = 0.1f;
+    }
+    if (IsKeyDown(KEY_E)) {
+        sim->simulationSpeed += 1.0f * fc->deltaTime;
+        if (sim->simulationSpeed > 10) sim->simulationSpeed = 10;
     }
 
     Vector2 point = fc->mapPoint;
@@ -148,6 +179,5 @@ void drawPlayerUI(Player* player, FrameContext* fc) {
     float worldThickness = 1.0f / player->camera.zoom;
     float innerRadius = player->brushSize - worldThickness;
 
-    // Рисуем кольцо
     DrawRing(fc->worldMouse, innerRadius, player->brushSize, 0, 360, 36, WHITE);
 }

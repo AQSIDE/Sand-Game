@@ -26,6 +26,8 @@ typedef struct NeighborList {
 void getNeighbors(Map* map, int x, int y, int radius, NeighborList* out);
 Color getColorFromTemperature(uint16_t temp, int8_t glow);
 
+Vector2 getCoordFromIndex(Map* map, int index);
+
 void movePixel(Map* map, uint32_t currentFrame, int fromX, int fromY, int toX, int toY);
 void swapPixels(Map* map, uint32_t currentFrame, int aX, int aY, int bX, int bY);
 void setPixel(Map* map, int x, int y, Particle particle);

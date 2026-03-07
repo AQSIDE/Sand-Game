@@ -7,6 +7,18 @@
 #define WATER_COLOR (Color){ 40, 100, 200, 255 }
 #define ICE_COLOR   (Color){ 165, 230, 255, 255 } 
 #define STEAM_COLOR (Color){ 220, 235, 245, 140 } 
+#define FIRE_COLOR  (Color){ 255, 60, 0, 200 }
+#define WOOD_COLOR (Color){ 101, 67, 33, 255 }
+
+void shuffleDirections(Vector2* array, int length) {
+    for (int i = length - 1; i > 0; i--) {
+        int j = GetRandomValue(0, i);
+
+        Vector2 temp = array[i];
+        array[i] = array[j];
+        array[j] = temp;
+    }
+}
 
 Color getRandomizedColor(Color base, int min, int max) {
     int variation = GetRandomValue(min, max);
@@ -26,12 +38,16 @@ Color getColorFromType(ParticleType type) {
         return getRandomizedColor(SAND_COLOR, -15, 15);
     case WALL:
         return WALL_COLOR;
+    case WOOD:
+        return getRandomizedColor(WOOD_COLOR, -15, 15);
     case ICE:
         return getRandomizedColor(ICE_COLOR, -15, 15);
     case STEAM:
         return getRandomizedColor(STEAM_COLOR, -15, 15);
     case WATER:
         return getRandomizedColor(WATER_COLOR, -15, 15);
+    case FIRE:
+        return getRandomizedColor(FIRE_COLOR, -15, 15);
     default:
         return (Color) { 0, 0, 0, 0 };
     }
@@ -44,6 +60,8 @@ const char* getParticleNameFromType(ParticleType type) {
     case WATER: return "WATER";
     case ICE: return "ICE";
     case STEAM: return "STEAM";
+    case FIRE: return "FIRE";
+    case WOOD: return "WOOD";
     case EMPTY: return "EMPTY";
     default:    return "UNKNOWN";
     }
@@ -52,16 +70,14 @@ const char* getParticleNameFromType(ParticleType type) {
 int16_t getTemperatureFromType(ParticleType type) {
     switch (type)
     {
-    case SAND:
-        return 293;
     case WATER:
-        return 283;
+        return 285;
     case ICE:
         return 150;
     case STEAM:
         return 400;
-    case EMPTY:
-        return 293;
+    case FIRE:
+        return 1300;
     default:
         return 293;
     }
@@ -74,12 +90,16 @@ int8_t getGlow(ParticleType type) {
         return 200;
     case WALL:
         return 200;
+    case WOOD:
+        return 200;
     case WATER:
         return 100;
     case ICE:
         return 150;
     case STEAM:
         return 30;
+    case FIRE:
+        return 255;
     case EMPTY:
         return 30;
     default:
@@ -87,15 +107,29 @@ int8_t getGlow(ParticleType type) {
     }
 }
 
+int8_t getFlagsFromType(ParticleType type) {
+    switch (type) {
+    case SAND:  return P_POWDER;
+    case WATER: return P_LIQUID;
+    case WALL:  return P_SOLID;
+    case WOOD:  return P_SOLID;
+    case ICE:   return P_SOLID;
+    case STEAM: return P_GAS;
+    case FIRE:  return P_GAS;
+    default:    return P_NONE;
+    }
+}
+
 Particle createParticleFromType(ParticleType type) {
-    Particle par;
+    Particle p;
 
-    par.color = getColorFromType(type);
-    par.tempretature = getTemperatureFromType(type);
-    par.glowIntensity = getGlow(type);
-    par.type = type;
-    par.lastUpdateFrame = 0;
-    par.isSleeping = 0;
+    p.color = getColorFromType(type);
+    p.tempretature = getTemperatureFromType(type);
+    p.glowIntensity = getGlow(type);
+    p.flags = getFlagsFromType(type);
+    p.type = type;
+    p.lastUpdateFrame = 0;
+    p.isSleeping = 0;
 
-    return par;
+    return p;
 }

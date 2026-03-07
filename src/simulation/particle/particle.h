@@ -8,7 +8,17 @@ typedef enum ParticleType {
     WALL,
     ICE,
     STEAM,
+    FIRE,
+    WOOD,
 } ParticleType;
+
+typedef enum ParticleFlags {
+    P_NONE = 0,      // 00000000
+    P_SOLID = 1 << 0, // 00000001
+    P_POWDER = 1 << 1, // 00000010
+    P_LIQUID = 1 << 2, // 00000100
+    P_GAS = 1 << 3, // 00001000
+} ParticleFlags;
 
 typedef struct Particle {
     ParticleType type;
@@ -17,7 +27,10 @@ typedef struct Particle {
     uint8_t glowIntensity;
     uint32_t lastUpdateFrame;
     int8_t isSleeping;
+    int8_t flags;
 } Particle;
+
+void shuffleDirections(Vector2* array, int length);
 
 const char* getParticleNameFromType(ParticleType type);
 int16_t getTemperatureFromType(ParticleType type);

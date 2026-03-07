@@ -2,7 +2,7 @@
 #include "context.h"
 
 typedef struct Simulation {
-    int simulationSpeed;
+    float simulationSpeed;
     uint8_t isPaused;
 } Simulation;
 

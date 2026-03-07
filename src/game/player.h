@@ -12,6 +12,7 @@ typedef struct Player {
     BrushMode brushMode;
     ParticleType selectedParticle;
     Camera2D camera;
+    float targetZoom;
     uint16_t brushSize;
     int8_t canReplaceParticles;
 } Player;

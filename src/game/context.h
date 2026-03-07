@@ -1,4 +1,5 @@
 #include "raylib.h"
+#include "window.h"
 #include <stdint.h>
 
 typedef struct FrameContext {
@@ -9,5 +10,5 @@ typedef struct FrameContext {
     float wheel;
     uint32_t currentFrame;
     float deltaTime;
-    Vector2  screenSize;
+    WindowState* window;
 } FrameContext;

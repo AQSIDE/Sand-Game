@@ -47,6 +47,13 @@ Color getColorFromTemperature(uint16_t temp, int8_t glow) {
     return result;
 }
 
+Vector2 getCoordFromIndex(Map* map, int index) {
+    int x = index % map->width;
+    int y = index / map->width;
+
+    return (Vector2) { (float)x, (float)y };
+}
+
 void wakeNeighbors(Map* map, int x, int y) {
     for (int dy = -1; dy <= 1; dy++) {
         for (int dx = -1; dx <= 1; dx++) {
@@ -209,10 +216,21 @@ void setPixel(Map* map, int x, int y, Particle particle) {
     if (!isInBounds(map, x, y)) return;
 
     int index = getIndex(map, x, y);
+    Particle* oldParticle = &map->particles[index];
+
+    int8_t wasEmpty = (oldParticle->type == EMPTY);
+    int8_t isNewEmpty = (particle.type == EMPTY);
+
+    if (wasEmpty && !isNewEmpty) {
+        map->filledPixels++;
+    }
+    else if (!wasEmpty && isNewEmpty) {
+        map->filledPixels--;
+    }
+
     map->particles[index] = particle;
     map->colorBuffer[index] = particle.color;
     map->colorTempBuffer[index] = getColorFromTemperature(particle.tempretature, particle.glowIntensity);
-    map->filledPixels++;
 
     wakeNeighbors(map, x, y);
 

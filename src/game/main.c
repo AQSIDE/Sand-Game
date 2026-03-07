@@ -5,6 +5,7 @@
 #include <stdlib.h>
 #include <stdint.h>
 #include "map.h"
+#include "window.h"
 
 void drawDebugUI(Player* p, Map* map, Simulation* sim, FrameContext* fc) {
     int startY = 10;
@@ -49,19 +50,23 @@ void drawDebugUI(Player* p, Map* map, Simulation* sim, FrameContext* fc) {
 
     DrawText(TextFormat("Pixels: %d/%d", map->filledPixels, map->width * map->height), 10, startY + stepY * 3, 20, textColor);
 
-    DrawText(TextFormat("Sim Speed: %d (Q/E)", sim->simulationSpeed), 10, startY + stepY * 4, 20, textColor);
+    DrawText(TextFormat("Sim Speed: %.1f (Q/E)", sim->simulationSpeed), 10, startY + stepY * 4, 20, textColor);
 
-    DrawFPS(fc->screenSize.x - 100, 10);
+    DrawFPS(fc->window->width - 100, 10);
 }
 
 int main() {
-    SetConfigFlags(FLAG_VSYNC_HINT);
-    InitWindow(1280, 720, "Sand Game");
+    SetConfigFlags(FLAG_WINDOW_RESIZABLE | FLAG_VSYNC_HINT);
 
+    WindowState window = createWindow(1280, 720);
     Map map = createMap(426, 240);
+    //Map map = createMap(16, 16);
     Player player = createPlayer(map.width, map.height);
     Simulation sim = createSimulation();
     uint32_t currentFrame = 0;
+
+    const float timeStep = 1.0f / 60.0f;
+    float accumulator = 0.0f;
 
     while (!WindowShouldClose()) {
         currentFrame++;
@@ -69,19 +74,32 @@ int main() {
         Vector2 point = getPointInMap(mouseWorldPos.x, mouseWorldPos.y, &map);
         Particle* pointedParticle = getPixel(&map, point.x, point.y);
 
+        window.width = GetScreenWidth();
+        window.height = GetScreenHeight();
+        window.monitor = GetCurrentMonitor();
+
         FrameContext fc = (FrameContext){
             .currentFrame = currentFrame,
-            .deltaTime = 0,
+            .deltaTime = GetFrameTime(),
             .mapPoint = point,
             .screenMouse = GetMousePosition(),
             .worldMouse = GetScreenToWorld2D(GetMousePosition(), player.camera),
             .pointedParticle = pointedParticle,
             .wheel = GetMouseWheelMove(),
-            .screenSize = (Vector2) { GetScreenWidth(), GetScreenHeight() }
+            .window = &window
         };
 
         handlePlayerInput(&player, &sim, &map, &fc);
-        updateSimulation(&sim, &map, &fc);
+
+        accumulator += fc.deltaTime * sim.simulationSpeed;
+
+        while (accumulator >= timeStep) {
+            currentFrame++;
+
+            updateSimulation(&sim, &map, &fc);
+
+            accumulator -= timeStep;
+        }
 
         BeginDrawing();
         ClearBackground((Color) { 30, 30, 30, 255 });
