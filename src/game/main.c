@@ -23,8 +23,8 @@ void drawDebugUI(Player* p, Map* map, Simulation* sim, FrameContext* fc) {
         DrawText(TextFormat("Type: %s", pName), 10, startY + stepY * 5, 20, YELLOW);
 
         DrawText(TextFormat("Temp: %u K (%d C)",
-            pointedParticle->tempretature,
-            (int)pointedParticle->tempretature - 273),
+            pointedParticle->temperature,
+            (int)pointedParticle->temperature - 273),
             10, startY + stepY * 6, 20, ORANGE);
 
         const char* sleepStatus = pointedParticle->isSleeping ? "ASLEEP" : "AWAKE";
@@ -40,8 +40,8 @@ void drawDebugUI(Player* p, Map* map, Simulation* sim, FrameContext* fc) {
     const char* brushModeName = (p->brushMode == BRUSH_PARTICLE) ? "PARTICLE" :
         (p->brushMode == BRUSH_HEAT) ? "HEAT (+)" : "COLD (-)";
 
-    DrawText(TextFormat("Tool: %s (Size: %d) Write Mode: %s (R) / Brush Mode: %s (C)",
-        typeName, p->brushSize, mode, brushModeName),
+    DrawText(TextFormat("Tool: %s Write Mode: %s (R) / Brush Mode: %s (C)",
+        typeName, mode, brushModeName),
         10, startY + stepY, 20, textColor);
 
     const char* status = sim->isPaused ? "PAUSED (Space)" : "RUNNING (Space)";
@@ -60,7 +60,6 @@ int main() {
 
     WindowState window = createWindow(1280, 720);
     Map map = createMap(426, 240);
-    //Map map = createMap(16, 16);
     Player player = createPlayer(map.width, map.height);
     Simulation sim = createSimulation();
     uint32_t currentFrame = 0;

@@ -10,6 +10,8 @@ typedef enum ParticleType {
     STEAM,
     FIRE,
     WOOD,
+    MAGMA,
+    BASALT,
 } ParticleType;
 
 typedef enum ParticleFlags {
@@ -23,10 +25,11 @@ typedef enum ParticleFlags {
 typedef struct Particle {
     ParticleType type;
     Color color;
-    uint16_t tempretature;
+    uint16_t temperature;
     uint8_t glowIntensity;
     uint32_t lastUpdateFrame;
     int8_t isSleeping;
+    float sleepingCounter;
     int8_t flags;
 } Particle;
 

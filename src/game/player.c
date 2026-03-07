@@ -1,6 +1,63 @@
 #include "player.h"
 #include "raymath.h"
 
+bool isInBrush(int dx, int dy, Brush* brush) {
+    if (brush->type == BRUSH_SQUARE) {
+        int halfW = brush->width / 2;
+        int halfH = brush->height / 2;
+
+        return (dx >= -halfW && dx <= halfW && dy >= -halfH && dy <= halfH);
+    }
+    else {
+        return (dx * dx + dy * dy <= brush->size * brush->size);
+    }
+}
+
+void handleMouseClick(Player* player, Map* map, FrameContext* fc) {
+    Vector2 point = fc->mapPoint;
+
+    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT) || IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+        if (point.x == -1 || point.y == -1) return;
+
+        int rangeX = (player->brush.type == BRUSH_SQUARE) ? player->brush.width / 2 : player->brush.size;
+        int rangeY = (player->brush.type == BRUSH_SQUARE) ? player->brush.height / 2 : player->brush.size;
+
+        for (int y = -rangeY; y <= rangeY; y++) {
+            for (int x = -rangeX; x <= rangeX; x++) {
+                if (!isInBrush(x, y, &player->brush)) continue;
+
+                int px = point.x + x;
+                int py = point.y + y;
+
+                if (px < 0 || px >= map->width || py < 0 || py >= map->height) continue;
+
+                if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
+                    switch (player->brushMode) {
+                    case BRUSH_PARTICLE: {
+                        if (!player->canReplaceParticles && getPixel(map, px, py)->type != EMPTY) break;
+                        setPixel(map, px, py, createParticleFromType(player->selectedParticle));
+                        break;
+                    }
+                    case BRUSH_HEAT: {
+                        Particle* t = getPixel(map, px, py);
+                        if (t) setTemperature(map, px, py, (uint16_t)Clamp(t->temperature + 2, 0, 5000));
+                        break;
+                    }
+                    case BRUSH_COLD: {
+                        Particle* t = getPixel(map, px, py);
+                        if (t) setTemperature(map, px, py, (uint16_t)Clamp(t->temperature - 2, 0, 5000));
+                        break;
+                    }
+                    }
+                }
+                else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
+                    clearPixel(map, px, py);
+                }
+            }
+        }
+    }
+}
+
 void handleMouseWheel(Player* p, FrameContext* fc) {
     float scroll = fc->wheel;
     if (scroll == 0) return;
@@ -19,13 +76,37 @@ void handleMouseWheel(Player* p, FrameContext* fc) {
     if (ctrl) return;
 
     if (scroll > 0) {
-        p->brushSize++;
-        if (p->brushSize > 100) (p->brushSize) = 100;
+        switch (p->brush.type)
+        {
+        case BRUSH_CIRCLE:
+            p->brush.size++;
+            if (p->brush.size > 100) (p->brush.size) = 100;
+            break;
+
+        case BRUSH_SQUARE:
+            p->brush.width++;
+            p->brush.height++;
+            if (p->brush.width > 100) (p->brush.width) = 100;
+            if (p->brush.height > 100) (p->brush.height) = 100;
+            break;
+        }
     }
 
     if (scroll < 0) {
-        p->brushSize--;
-        if (p->brushSize <= 0) (p->brushSize) = 1;
+        switch (p->brush.type)
+        {
+        case BRUSH_CIRCLE:
+            p->brush.size--;
+            if (p->brush.size < 1) (p->brush.size) = 1;
+            break;
+
+        case BRUSH_SQUARE:
+            p->brush.width--;
+            p->brush.height--;
+            if (p->brush.width < 1) (p->brush.width) = 1;
+            if (p->brush.height < 1) (p->brush.height) = 1;
+            break;
+        }
     }
 }
 
@@ -38,7 +119,7 @@ Player createPlayer(int mapW, int mapH) {
 
     return (Player) {
         .selectedParticle = SAND,
-            .brushSize = 5,
+            .brush = (Brush){ .size = 5, .type = BRUSH_SQUARE, .width = 5, .height = 5 },
             .camera = camera,
             .brushMode = BRUSH_PARTICLE,
             .targetZoom = 1
@@ -55,6 +136,8 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
     if (IsKeyPressed(KEY_FIVE)) player->selectedParticle = STEAM;
     if (IsKeyPressed(KEY_SIX)) player->selectedParticle = FIRE;
     if (IsKeyPressed(KEY_SEVEN)) player->selectedParticle = WOOD;
+    if (IsKeyPressed(KEY_EIGHT)) player->selectedParticle = MAGMA;
+    if (IsKeyPressed(KEY_NINE)) player->selectedParticle = BASALT;
 
     if (IsKeyPressed(KEY_SPACE)) {
         sim->isPaused = !sim->isPaused;
@@ -66,6 +149,10 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
 
     if (IsKeyPressed(KEY_C)) {
         player->brushMode = (player->brushMode + 1) % 3;
+    }
+
+    if (IsKeyPressed(KEY_W)) {
+        player->brush.type = (player->brush.type + 1) % 2;
     }
 
     if (IsKeyPressed(KEY_F11)) {
@@ -103,81 +190,23 @@ void handlePlayerInput(Player* player, Simulation* sim, Map* map, FrameContext* 
         if (sim->simulationSpeed > 10) sim->simulationSpeed = 10;
     }
 
-    Vector2 point = fc->mapPoint;
-
     handleMouseWheel(player, fc);
-
-    if (IsMouseButtonDown(MOUSE_BUTTON_LEFT)) {
-        if (point.x != -1 && point.y != -1) {
-            for (int y = -player->brushSize; y <= player->brushSize; y++) {
-                int py = point.y + y;
-                if (py < 0 || py >= map->height) continue;
-
-                for (int x = -player->brushSize; x <= player->brushSize; x++) {
-                    int px = point.x + x;
-                    if (px < 0 || px >= map->width) continue;
-
-                    if (x * x + y * y <= player->brushSize * player->brushSize) {
-                        switch (player->brushMode)
-                        {
-                        case BRUSH_PARTICLE:
-                            if (!player->canReplaceParticles) {
-                                Particle* existing = getPixel(map, px, py);
-                                if (existing == NULL || existing->type != EMPTY)
-                                    continue;
-                            }
-
-                            Particle par = createParticleFromType(player->selectedParticle);
-                            setPixel(map, px, py, par);
-                            break;
-
-                        case BRUSH_HEAT: {
-                            Particle* target = getPixel(map, px, py);
-                            if (target != NULL) {
-                                uint32_t newTemp = target->tempretature + 2;
-                                if (newTemp > 5000) newTemp = 5000;
-                                setTemperature(map, px, py, (uint16_t)newTemp);
-                            }
-                            break;
-                        }
-
-                        case BRUSH_COLD: {
-                            Particle* target = getPixel(map, px, py);
-                            if (target != NULL) {
-                                int32_t newTemp = target->tempretature - 2;
-                                if (newTemp < 0) newTemp = 0;
-                                setTemperature(map, px, py, (uint16_t)newTemp);
-                            }
-                            break;
-                        }
-                        }
-                    }
-                }
-            }
-        }
-    }
-    else if (IsMouseButtonDown(MOUSE_BUTTON_RIGHT)) {
-        if (point.x != -1 && point.y != -1) {
-            for (int y = -player->brushSize; y <= player->brushSize; y++) {
-                int py = point.y + y;
-                if (py < 0 || py >= map->height) continue;
-
-                for (int x = -player->brushSize; x <= player->brushSize; x++) {
-                    int px = point.x + x;
-                    if (px < 0 || px >= map->width) continue;
-
-                    if (x * x + y * y <= player->brushSize * player->brushSize) {
-                        clearPixel(map, px, py);
-                    }
-                }
-            }
-        }
-    }
+    handleMouseClick(player, map, fc);
 }
 
 void drawPlayerUI(Player* player, FrameContext* fc) {
-    float worldThickness = 1.0f / player->camera.zoom;
-    float innerRadius = player->brushSize - worldThickness;
+    float thickness = 1.0f / player->camera.zoom;
 
-    DrawRing(fc->worldMouse, innerRadius, player->brushSize, 0, 360, 36, WHITE);
+    if (player->brush.type == BRUSH_SQUARE) {
+        float x = fc->worldMouse.x - (player->brush.width / 2.0f);
+        float y = fc->worldMouse.y - (player->brush.height / 2.0f);
+
+        Rectangle rect = { x, y, (float)player->brush.width, (float)player->brush.height };
+
+        DrawRectangleLinesEx(rect, thickness, WHITE);
+    }
+    else {
+        float innerRadius = player->brush.size - thickness;
+        DrawRing(fc->worldMouse, innerRadius, player->brush.size, 0, 360, 36, WHITE);
+    }
 }

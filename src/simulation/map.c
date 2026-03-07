@@ -128,7 +128,7 @@ Map createMap(int width, int height) {
     Color* pixelsTemp = (Color*)imgT.data;
     map.colorTempBuffer = (Color*)malloc(sizeof(Color) * width * height);
     for (int i = 0; i < width * height; i++) {
-        Color tempC = getColorFromTemperature(map.particles[i].tempretature, map.particles[i].glowIntensity);
+        Color tempC = getColorFromTemperature(map.particles[i].temperature, map.particles[i].glowIntensity);
 
         pixelsTemp[i] = tempC;
         map.colorTempBuffer[i] = tempC;
@@ -153,7 +153,7 @@ void setTemperature(Map* map, int x, int y, uint16_t temp) {
     Particle* p = &map->particles[index];
     if (p->type == EMPTY) return;
 
-    p->tempretature = temp;
+    p->temperature = temp;
     map->colorTempBuffer[index] = getColorFromTemperature(temp, p->glowIntensity);
     map->isDirtyTemp = 1;
 }
@@ -169,13 +169,14 @@ void movePixel(Map* map, uint32_t currentFrame, int fromX, int fromY, int toX, i
     map->particles[toIndex] = map->particles[fromIndex];
     map->colorBuffer[toIndex] = map->colorBuffer[fromIndex];
     map->particles[toIndex].lastUpdateFrame = currentFrame;
-    map->colorTempBuffer[toIndex] = getColorFromTemperature(map->particles[toIndex].tempretature, map->particles[toIndex].glowIntensity);
+    map->colorTempBuffer[toIndex] = getColorFromTemperature(map->particles[toIndex].temperature, map->particles[toIndex].glowIntensity);
+    map->particles[toIndex].isSleeping = 0;
 
     Particle emptyP = createParticleFromType(EMPTY);
 
     map->particles[fromIndex] = emptyP;
     map->colorBuffer[fromIndex] = emptyP.color;
-    map->colorTempBuffer[fromIndex] = getColorFromTemperature(emptyP.tempretature, emptyP.glowIntensity);
+    map->colorTempBuffer[fromIndex] = getColorFromTemperature(emptyP.temperature, emptyP.glowIntensity);
 
     wakeNeighbors(map, fromX, fromY);
     wakeNeighbors(map, toX, toY);
@@ -195,14 +196,17 @@ void swapPixels(Map* map, uint32_t currentFrame, int aX, int aY, int bX, int bY)
     Particle tempA = map->particles[aIndex];
     Particle tempB = map->particles[bIndex];
 
+    tempA.isSleeping = 0;
+    tempB.isSleeping = 0;
+
     map->particles[aIndex] = tempB;
     map->colorBuffer[aIndex] = tempB.color;
-    map->colorTempBuffer[aIndex] = getColorFromTemperature(tempB.tempretature, tempB.glowIntensity);
+    map->colorTempBuffer[aIndex] = getColorFromTemperature(tempB.temperature, tempB.glowIntensity);
     map->particles[aIndex].lastUpdateFrame = currentFrame;
 
     map->particles[bIndex] = tempA;
     map->colorBuffer[bIndex] = tempA.color;
-    map->colorTempBuffer[bIndex] = getColorFromTemperature(tempA.tempretature, tempA.glowIntensity);
+    map->colorTempBuffer[bIndex] = getColorFromTemperature(tempA.temperature, tempA.glowIntensity);
     map->particles[bIndex].lastUpdateFrame = currentFrame;
 
     wakeNeighbors(map, aX, aY);
@@ -230,7 +234,9 @@ void setPixel(Map* map, int x, int y, Particle particle) {
 
     map->particles[index] = particle;
     map->colorBuffer[index] = particle.color;
-    map->colorTempBuffer[index] = getColorFromTemperature(particle.tempretature, particle.glowIntensity);
+    map->colorTempBuffer[index] = getColorFromTemperature(particle.temperature, particle.glowIntensity);
+
+    particle.isSleeping = 0;
 
     wakeNeighbors(map, x, y);
 
@@ -247,7 +253,7 @@ void clearPixel(Map* map, int x, int y) {
     if (p->type != EMPTY) {
         *p = createParticleFromType(EMPTY);
         map->colorBuffer[index] = getColorFromType(EMPTY);
-        map->colorTempBuffer[index] = getColorFromTemperature(p->tempretature, p->glowIntensity);
+        map->colorTempBuffer[index] = getColorFromTemperature(p->temperature, p->glowIntensity);
         map->filledPixels--;
 
         wakeNeighbors(map, x, y);

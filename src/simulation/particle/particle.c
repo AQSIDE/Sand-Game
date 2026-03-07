@@ -9,6 +9,8 @@
 #define STEAM_COLOR (Color){ 220, 235, 245, 140 } 
 #define FIRE_COLOR  (Color){ 255, 60, 0, 200 }
 #define WOOD_COLOR (Color){ 101, 67, 33, 255 }
+#define MAGMA_COLOR (Color){ 160, 20, 0, 255 }
+#define BASALT_COLOR (Color){ 45, 45, 50, 255 }
 
 void shuffleDirections(Vector2* array, int length) {
     for (int i = length - 1; i > 0; i--) {
@@ -48,6 +50,10 @@ Color getColorFromType(ParticleType type) {
         return getRandomizedColor(WATER_COLOR, -15, 15);
     case FIRE:
         return getRandomizedColor(FIRE_COLOR, -15, 15);
+    case MAGMA:
+        return getRandomizedColor(MAGMA_COLOR, -15, 15);
+    case BASALT:
+        return getRandomizedColor(BASALT_COLOR, -15, 15);
     default:
         return (Color) { 0, 0, 0, 0 };
     }
@@ -62,6 +68,8 @@ const char* getParticleNameFromType(ParticleType type) {
     case STEAM: return "STEAM";
     case FIRE: return "FIRE";
     case WOOD: return "WOOD";
+    case MAGMA: return "MAGMA";
+    case BASALT: return "BASALT";
     case EMPTY: return "EMPTY";
     default:    return "UNKNOWN";
     }
@@ -78,6 +86,10 @@ int16_t getTemperatureFromType(ParticleType type) {
         return 400;
     case FIRE:
         return 1300;
+    case MAGMA:
+        return 1600;
+    case BASALT:
+        return 400;
     default:
         return 293;
     }
@@ -100,6 +112,10 @@ int8_t getGlow(ParticleType type) {
         return 30;
     case FIRE:
         return 255;
+    case MAGMA:
+        return 200;
+    case BASALT:
+        return 100;
     case EMPTY:
         return 30;
     default:
@@ -116,6 +132,8 @@ int8_t getFlagsFromType(ParticleType type) {
     case ICE:   return P_SOLID;
     case STEAM: return P_GAS;
     case FIRE:  return P_GAS;
+    case MAGMA:  return P_LIQUID;
+    case BASALT:  return P_SOLID;
     default:    return P_NONE;
     }
 }
@@ -124,9 +142,10 @@ Particle createParticleFromType(ParticleType type) {
     Particle p;
 
     p.color = getColorFromType(type);
-    p.tempretature = getTemperatureFromType(type);
+    p.temperature = getTemperatureFromType(type);
     p.glowIntensity = getGlow(type);
     p.flags = getFlagsFromType(type);
+    p.sleepingCounter = 0;
     p.type = type;
     p.lastUpdateFrame = 0;
     p.isSleeping = 0;

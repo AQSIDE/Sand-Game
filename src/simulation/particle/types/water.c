@@ -1,6 +1,6 @@
-#include "water.h"
+#include "particle_behavior.h"
 
-Vector2 waterDirections[] = { {-1, 1}, {1, 1}, {-1, 0}, {1, 0} };
+static Vector2 directions[] = { {-1, 1}, {1, 1}, {-1, 0}, {1, 0} };
 
 int updateWaterBehavior(Map* map, Particle* p, uint32_t currentFrame, int x, int y) {
     Particle* down = getPixel(map, x, y + 1);
@@ -18,8 +18,8 @@ int updateWaterBehavior(Map* map, Particle* p, uint32_t currentFrame, int x, int
         }
     }
 
-    if (p->tempretature > 320) {
-        int boilChance = (p->tempretature - 320) / 2;
+    if (p->temperature > 320) {
+        int boilChance = (p->temperature - 320) / 2;
 
         if (GetRandomValue(0, 100) < boilChance) {
             int dx = GetRandomValue(-1, 1);
@@ -30,7 +30,7 @@ int updateWaterBehavior(Map* map, Particle* p, uint32_t currentFrame, int x, int
 
                 if (GetRandomValue(0, 100) < 10) {
                     Particle steam = createParticleFromType(STEAM);
-                    steam.tempretature = p->tempretature + 30;
+                    steam.temperature = p->temperature + 30;
                     setPixel(map, x, y, steam);
                     return 1;
                 }
@@ -41,10 +41,10 @@ int updateWaterBehavior(Map* map, Particle* p, uint32_t currentFrame, int x, int
         }
     }
 
-    shuffleDirections(waterDirections, 4);
+    shuffleDirections(directions, 4);
     for (int i = 0; i < 4; i++) {
-        int tx = x + (int)waterDirections[i].x;
-        int ty = y + (int)waterDirections[i].y;
+        int tx = x + (int)directions[i].x;
+        int ty = y + (int)directions[i].y;
 
         Particle* target = getPixel(map, tx, ty);
         if (target != NULL) {
@@ -64,20 +64,20 @@ int updateWaterBehavior(Map* map, Particle* p, uint32_t currentFrame, int x, int
 }
 
 void updateWaterTemperature(Map* map, Particle* p, uint32_t currentFrame, int x, int y) {
-    if (p->tempretature <= 273) {
+    if (p->temperature <= 273) {
         if (GetRandomValue(0, 100) > 5) return;
 
         Particle ice = createParticleFromType(ICE);
-        ice.tempretature = p->tempretature;
+        ice.temperature = p->temperature;
 
         setPixel(map, x, y, ice);
     }
 
-    if (p->tempretature >= 373) {
+    if (p->temperature >= 373) {
         if (GetRandomValue(0, 100) > 5) return;
 
         Particle steam = createParticleFromType(STEAM);
-        steam.tempretature = p->tempretature;
+        steam.temperature = p->temperature;
 
         setPixel(map, x, y, steam);
         return;

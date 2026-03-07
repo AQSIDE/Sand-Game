@@ -1,7 +1,7 @@
-#include "wood.h"
+#include "particle_behavior.h"
 
 void updateWoodTemperature(Map* map, Particle* p, uint32_t currentFrame, int x, int y) {
-    if (p->tempretature >= 500) {
+    if (p->temperature >= 500) {
         if (GetRandomValue(0, 100) > 80) return;
 
         Particle fire = createParticleFromType(FIRE);
@@ -20,7 +20,7 @@ void updateWoodTemperature(Map* map, Particle* p, uint32_t currentFrame, int x, 
             if (p_target->type == EMPTY && GetRandomValue(0, 100) > 90) {
                 Vector2 cords = getCoordFromIndex(map, index);
                 Particle spark = createParticleFromType(FIRE);
-                spark.tempretature = fire.tempretature;
+                spark.temperature = fire.temperature;
 
                 setPixel(map, (int)cords.x, (int)cords.y, spark);
             }

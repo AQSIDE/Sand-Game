@@ -1,6 +1,6 @@
-#include "fire.h"
+#include "particle_behavior.h"
 
-Vector2 directions[] = { {0, -1},{-1, -1}, {1, -1},{-1, 0},  {1, 0} };
+static Vector2 directions[] = { {0, -1},{-1, -1}, {1, -1},{-1, 0},  {1, 0} };
 
 int updateFireBehavior(Map* map, uint32_t currentFrame, int x, int y) {
     int startIdx = GetRandomValue(1, 4);
@@ -21,11 +21,11 @@ int updateFireBehavior(Map* map, uint32_t currentFrame, int x, int y) {
 
 void updateFireTemperature(Map* map, Particle* p, uint32_t currentFrame, int x, int y) {
     int cooling = GetRandomValue(2, 10);
-    if (p->tempretature > cooling) {
-        p->tempretature -= cooling;
+    if (p->temperature > cooling) {
+        p->temperature -= cooling;
     }
 
-    if (p->tempretature <= 380) {
+    if (p->temperature <= 380) {
         if (GetRandomValue(0, 100) > 10) return;
 
         clearPixel(map, x, y);
